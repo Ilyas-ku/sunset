@@ -8,17 +8,20 @@
 html,body{margin:0;background:#fff;color:#1b1a2e;font:16px Onest,system-ui,sans-serif}
 #stage{position:relative;width:1280px;height:720px;overflow:hidden;background:#fff}
 #hdr{position:absolute;left:0;top:0;width:1280px;height:100px;display:block}
-#title{position:absolute;left:32px;top:28px;margin:0;font:800 36px/1 Unbounded,sans-serif;letter-spacing:-.02em;transform-origin:0 50%;white-space:nowrap}
-#clocks{position:absolute;left:24px;right:24px;top:112px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px}
-.ck{background:#f4f3f8;border-radius:10px;padding:8px 10px 9px;transition:none}
-.ck b{display:block;font:600 25px/1.05 Unbounded,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.ck .n{display:block;font-weight:700;font-size:14px;margin-top:3px;white-space:nowrap}
-.ck .n small{font-weight:400;font-size:11px;color:#5d5b72;margin-left:4px}
-.ck .s,.ck .d{display:block;font-size:12px;color:#5d5b72;margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.ck .d b{display:inline;font:700 12px Onest,sans-serif;color:inherit}
-#clocks .ck{min-height:92px}
-#map{top:226px!important}
-#map{position:absolute;left:24px;right:24px;top:210px;bottom:18px;border-radius:14px;background:repeating-linear-gradient(45deg,#e9edf1 0 14px,#e2e7ec 14px 28px);display:grid;place-items:center;color:#7d8794;font:600 18px Onest,sans-serif;text-align:center}
+#title{position:absolute;left:28px;top:24px;margin:0;font:800 34px/1 Unbounded,sans-serif;letter-spacing:-.02em;white-space:nowrap;display:flex;align-items:center}
+.fl{display:inline-block;position:relative;width:31px;height:46px;margin-right:3px;border-radius:5px;background:linear-gradient(#1d1f3a 0 50%,#15172d 50% 100%);box-shadow:0 2px 0 rgba(0,0,0,.35);overflow:hidden;flex:none}
+.fl::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.6)}
+.fl i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;transform-origin:50% 50%}
+#rest{margin-left:12px}
+#clocks{position:absolute;left:24px;right:24px;top:108px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.ck{background:#f4f3f8;border-radius:8px;padding:5px 8px 6px}
+.ck b{display:block;font:600 20px/1.05 Unbounded,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ck .n{display:block;font-weight:700;font-size:12px;line-height:1.25;margin-top:2px;white-space:nowrap}
+.ck .n small{font-weight:400;font-size:10px;color:#5d5b72;margin-left:3px}
+.ck .d{display:block;height:14px;font-size:11px;line-height:14px;color:#5d5b72;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ck .d b{display:inline;font:700 11px Onest,sans-serif;color:inherit}
+#key{position:absolute;left:24px;top:176px;font-size:12px;color:#5d5b72}
+#map{position:absolute;left:24px;right:24px;top:196px;bottom:18px;border-radius:14px;background:repeating-linear-gradient(45deg,#e9edf1 0 14px,#e2e7ec 14px 28px);display:grid;place-items:center;color:#7d8794;font:600 18px Onest,sans-serif;text-align:center}
 #map small{display:block;font-weight:400;font-size:14px;margin-top:6px}
 </style>
 </head>
@@ -41,7 +44,8 @@ html,body{margin:0;background:#fff;color:#1b1a2e;font:16px Onest,system-ui,sans-
     <circle cx="640" cy="17076" r="17003" fill="none" id="atmo" stroke-width="6" opacity=".55"/>
     <circle cx="640" cy="17076" r="17000" fill="url(#earthfill)"/>
   </svg>
-  <h1 id="title">Sunrise across Europe</h1>
+  <h1 id="title"><span id="word"></span><span id="rest">across Europe</span></h1>
+  <div id="key"></div>
   <div id="clocks"></div>
   <div id="map">MAP PLACEHOLDER<small id="dbg"></small></div>
 </div>
@@ -51,12 +55,20 @@ const R=Math.PI/180,G=2*Math.PI/365*354;
 const EQT=229.18*(0.000075+0.001868*Math.cos(G)-0.032077*Math.sin(G)-0.014615*Math.cos(2*G)-0.040849*Math.sin(2*G));
 const DEC=0.006918-0.399912*Math.cos(G)+0.070257*Math.sin(G)-0.006758*Math.cos(2*G)+0.000907*Math.sin(2*G)-0.002697*Math.cos(3*G)+0.00148*Math.sin(3*G);
 function sun(lat,lon){const la=lat*R,c=Math.cos(90.833*R)/(Math.cos(la)*Math.cos(DEC))-Math.tan(la)*Math.tan(DEC);const ha=Math.acos(c)/R;return{rise:(720-4*(lon+ha)-EQT)/60,set:(720-4*(lon-ha)-EQT)/60}}
+const dur=h=>{const m=Math.round(h*60);return Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m"};
 const fmt=(h,rd)=>{let m=rd?Math.round(h*60):Math.floor(h*60+1e-6);m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
 const CITIES=[["Tbilisi",41.72,44.79,4],["Istanbul",41.01,28.98,3],["Helsinki",60.17,24.94,2],["Berlin",52.52,13.40,1],["Bucharest",44.43,26.10,2],["London",51.51,-0.13,0],["Rome",41.90,12.50,1],["Paris",48.86,2.35,1],["Madrid",40.42,-3.70,1],["Lisbon",38.72,-9.14,0]]
  .sort((a,b)=>a[2]-b[2]).map(([n,la,lo,tz])=>{const v=sun(la,lo);return{n,tz,rise:v.rise,set:v.set}});
 const ck=document.getElementById("clocks");
-ck.innerHTML=CITIES.map(c=>`<div class="ck"><b>--:--</b><span class="n">${c.n}<small>UTC+${c.tz}</small></span><span class="s"></span><span class="d"></span></div>`).join("");
-const els=[...ck.children].map(e=>({t:e.querySelector("b"),n:e.querySelector(".n"),s:e.querySelector(".s"),d:e.querySelector(".d")}));
+ck.innerHTML=CITIES.map(c=>`<div class="ck"><b>--:--</b><span class="n">${c.n}<small>UTC+${c.tz}</small></span><span class="d"></span></div>`).join("");
+const els=[...ck.children].map(e=>({t:e.querySelector("b"),n:e.querySelector(".n"),d:e.querySelector(".d")}));
+// split-flap word: "Sunrise" -> "Sunset"
+const FROM="Sunrise",TO="Sunset ",AB="abcdefghijklmnopqrstuvwxyz";
+const word=document.getElementById("word");word.innerHTML=[...FROM].map(()=>`<span class="fl"><i></i></span>`).join("");
+const tiles=[...word.children].map(e=>({box:e,ch:e.firstChild}));
+let fs=11;const frnd=()=>(fs=fs*16807%2147483647)/2147483647;
+const SEQ=tiles.map((_,i)=>Array.from({length:6+i},()=>{const c=AB[Math.floor(frnd()*26)];return i===0?c.toUpperCase():c}));
+const FL0=11.4,FLG=0.09,FLS=0.075;
 // stars
 let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
 document.getElementById("stars").innerHTML=Array.from({length:60},()=>`<circle cx="${(rnd()*1280).toFixed(0)}" cy="${(rnd()*72).toFixed(0)}" r="${(rnd()*1.3+.4).toFixed(1)}"/>`).join("");
@@ -91,13 +103,16 @@ function render(t){
  rays.setAttribute("transform",`rotate(${ro.toFixed(1)}) scale(${(sr/34).toFixed(3)})`);
  rays.setAttribute("opacity",(1-ease(kt)).toFixed(2));
  // title: swell, recolour, swap text
- const tt=$("title");const sw=Math.sin(Math.PI*kt);tt.style.transform=`scale(${(1+0.15*sw).toFixed(3)})`;tt.style.color=C.title;
- tt.textContent=kt>=.5?"Sunset across Europe":"Sunrise across Europe";
+ $("title").style.color=C.title;
+ tiles.forEach((tl,i)=>{const st=FL0+i*FLG,n=SEQ[i].length,k=(t-st)/FLS;let ch,sq=1;
+  if(k<0)ch=FROM[i];else if(k>=n)ch=TO[i];else{const s=Math.floor(k),f=k-s;ch=SEQ[i][s];sq=1-0.75*Math.sin(Math.PI*f)}
+  tl.ch.textContent=ch===" "?"":ch;tl.ch.style.transform=`scaleY(${sq.toFixed(3)})`;
+  if(i===FROM.length-1){const done=st+n*FLS,c=cl((t-done)/0.3);tl.box.style.width=(31*(1-ease(c))).toFixed(1)+"px";tl.box.style.marginRight=(3*(1-c)).toFixed(1)+"px";tl.box.style.opacity=(1-c).toFixed(2)}});
+ $("key").textContent=phase2?"↑ sunrise time  ·  hours of daylight, counting until sunset":"";
  // clocks
  CITIES.forEach((cy,i)=>{const e=els[i],loc=T+cy.tz,ev=(phase2?cy.set:cy.rise)+cy.tz,done=loc>=ev,show=done?ev:loc;
   e.t.textContent=fmt(show,done);const col=done?(phase2?"#e2492b":"#ff6a3d"):"#1b1a2e";e.t.style.color=col;e.n.style.color=col;
-  e.s.textContent=phase2?`sunrise ${fmt(cy.rise+cy.tz,1)}`:"";
-  if(phase2){const dl=Math.max(0,Math.min(loc,cy.set+cy.tz)-(cy.rise+cy.tz)),m=done?Math.round((cy.set-cy.rise)*60):Math.floor(dl*60);e.d.innerHTML=`daylight <b>${Math.floor(m/60)} h ${String(m%60).padStart(2,"0")} m</b>`;e.d.style.color=done?"#e2492b":"#5d5b72"}else{e.d.textContent=""}});
+  if(phase2){const dl=Math.max(0,Math.min(loc,cy.set+cy.tz)-(cy.rise+cy.tz)),m=done?Math.round((cy.set-cy.rise)*60):Math.floor(dl*60);e.d.innerHTML=`↑${fmt(cy.rise+cy.tz,1)} · <b>${Math.floor(m/60)}h ${String(m%60).padStart(2,"0")}m</b>`;e.d.style.color=done?"#e2492b":"#5d5b72"}else{e.d.textContent=""}});
  $("dbg").textContent=`final video: live map here · ${fmt(T)} UTC`;
 }
 window.render=render;window.DURATION=END;
