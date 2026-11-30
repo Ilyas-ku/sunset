@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sunrise and sunset across Europe — video</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#fff;color:#1b1a2e;font:16px Onest,system-ui,sans-serif}
+#stage{position:relative;width:1280px;height:720px;overflow:hidden;background:#fff}
+#hdr{position:absolute;left:0;top:0;width:1280px;height:72px;display:block}
+#title{position:absolute;left:24px;top:16px;margin:0;font:800 26px/1 Unbounded,sans-serif;letter-spacing:-.02em;white-space:nowrap;display:flex;align-items:center;color:#1b1a2e}
+#board{position:relative;height:38px;border-radius:7px;background:#1b1a2e;perspective:260px;flex:none}
+#board::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;margin-top:-.5px;background:#1b1a2e;opacity:.6;z-index:5}
+#board .ly{position:absolute;inset:0;display:grid;place-items:center;border-radius:7px;background:#1b1a2e;backface-visibility:hidden}
+#board .top{clip-path:inset(0 0 50% 0);transform-origin:50% 50%}
+#board .bot{clip-path:inset(50% 0 0 0);transform-origin:50% 50%}
+#board .f1{z-index:3;background:#24233b}
+#board .f2{z-index:3;background:#1b1a2e}
+#meas{position:absolute;visibility:hidden;font:800 26px/1 Unbounded,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+#rest{margin-left:11px}
+#clocks{position:absolute;left:24px;right:24px;top:76px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.ck{background:#f4f3f8;border-radius:8px;padding:5px 8px 6px}
+.ck b{display:block;font:600 20px/1.05 Unbounded,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ck .n{display:block;font-weight:700;font-size:12px;line-height:1.25;margin-top:2px;white-space:nowrap}
+.ck .n small{font-weight:400;font-size:10px;color:#5d5b72;margin-left:3px}
+.ck .d{display:block;height:14px;font-size:11px;line-height:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ck .d b{display:inline;font:700 11px Onest,sans-serif;color:inherit}
+#key{position:absolute;left:24px;right:24px;top:142px;font-size:12px;color:#5d5b72;display:flex;justify-content:space-between;gap:20px;white-space:nowrap}
+#key i{display:inline-block;width:70px;height:8px;border-radius:4px;vertical-align:0;margin:0 6px;background:linear-gradient(90deg,#4b4c86,#8f8fc0 35%,#f6efe6 58%,#ffd2b0 65%,#ff9461 82%,#e2492b)}
+#key u{display:inline-block;width:10px;height:10px;border-radius:2px;background:#16133c;opacity:.6;vertical-align:-1px;margin:0 5px 0 12px;text-decoration:none}
+#map{position:absolute;left:24px;right:24px;top:162px;bottom:10px;border-radius:12px;overflow:hidden;background:#e4edf2}
+#map>canvas{position:absolute;inset:0;width:100%;height:100%}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="hdr" viewBox="0 0 1280 72">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop id="s1" offset="1"/></linearGradient></defs>
+    <rect width="1280" height="72" fill="url(#sky)"/>
+    <g id="sun"><circle id="halo" r="18" opacity=".16"/><circle id="disc" r="9"/></g>
+    <path d="M0 66 Q640 52 1280 66 L1280 72 L0 72Z" fill="#ffffff"/>
+    <path d="M0 66 Q640 52 1280 66" fill="none" stroke="#1b1a2e" stroke-opacity=".22" stroke-width="1.5"/>
+  </svg>
+  <h1 id="title"><span id="board"></span><span id="rest">across Europe</span></h1>
+  <span id="meas"></span>
+  <div id="key"></div>
+  <div id="clocks"></div>
+  <div id="map"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+const R=Math.PI/180,G=2*Math.PI/365*354;
+const EQT=229.18*(0.000075+0.001868*Math.cos(G)-0.032077*Math.sin(G)-0.014615*Math.cos(2*G)-0.040849*Math.sin(2*G));
+const DEC=0.006918-0.399912*Math.cos(G)+0.070257*Math.sin(G)-0.006758*Math.cos(2*G)+0.000907*Math.sin(2*G)-0.002697*Math.cos(3*G)+0.00148*Math.sin(3*G);
+const H0=Math.cos(90.833*R);
+function sun(lat,lon){const la=lat*R,c=H0/(Math.cos(la)*Math.cos(DEC))-Math.tan(la)*Math.tan(DEC);if(c>1)return null;const ha=Math.acos(Math.max(-1,c))/R;return{rise:(720-4*(lon+ha)-EQT)/60,set:(720-4*(lon-ha)-EQT)/60}}
+const fmt=h=>{let m=Math.round(h*60);m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const dur=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'};
+// name, lat, lon, utc offset, label priority (1 always, 2 wide maps, 0 never), label side
+const C=[["Reykjavík",64.15,-21.94,0,1,"r"],["Dublin",53.35,-6.26,0,2,"l"],["London",51.51,-0.13,0,1,"l"],["Edinburgh",55.95,-3.19,0,0],["Lisbon",38.72,-9.14,0,1,"l"],["Porto",41.15,-8.61,0,0],["Las Palmas",28.10,-15.41,0,1,"r"],["Madrid",40.42,-3.70,1,1,"l"],["Seville",37.39,-5.98,1,1,"r"],["Valencia",39.47,-0.38,1,0],["Barcelona",41.39,2.17,1,2,"r"],["A Coruña",43.36,-8.41,1,2,"r"],["Bordeaux",44.84,-0.58,1,2,"r"],["Paris",48.86,2.35,1,1,"r"],["Amsterdam",52.37,4.90,1,0],["Brussels",50.85,4.35,1,0],["Berlin",52.52,13.40,1,1,"t"],["Munich",48.14,11.58,1,0],["Zurich",47.37,8.54,1,0],["Vienna",48.21,16.37,1,2,"r"],["Milan",45.46,9.19,1,0],["Rome",41.90,12.50,1,1,"r"],["Palermo",38.12,13.36,1,0],["Valletta",35.90,14.51,1,2,"r"],["Oslo",59.91,10.75,1,1,"l"],["Stockholm",59.33,18.07,1,2,"r"],["Copenhagen",55.68,12.57,1,0],["Tromsø",69.65,18.96,1,0],["Warsaw",52.23,21.01,1,1,"r"],["Prague",50.08,14.44,1,0],["Budapest",47.50,19.04,1,2,"r"],["Belgrade",44.79,20.45,1,0],["Helsinki",60.17,24.94,2,1,"r"],["Tallinn",59.44,24.75,2,0],["Riga",56.95,24.11,2,0],["Vilnius",54.69,25.28,2,0],["Kyiv",50.45,30.52,2,1,"r"],["Bucharest",44.43,26.10,2,2,"r"],["Sofia",42.70,23.32,2,0],["Athens",37.98,23.73,2,1,"l"],["Heraklion",35.34,25.13,2,0],["Nicosia",35.17,33.36,2,2,"r"],["Istanbul",41.01,28.98,3,1,"r"],["Izmir",38.42,27.14,3,0],["Minsk",53.90,27.56,3,2,"r"],["Moscow",55.76,37.62,3,1,"r"],["St Petersburg",59.94,30.31,3,2,"r"],["Murmansk",68.97,33.08,3,0],["Sochi",43.60,39.73,3,0],["Tbilisi",41.72,44.79,4,1,"l"],["Faro",37.02,-7.93,0,0],["Málaga",36.72,-4.42,1,0],["Almería",36.84,-2.46,1,0],["Murcia",37.99,-1.13,1,0],["Alicante",38.35,-0.48,1,0],["Marseille",43.30,5.37,1,0],["Nice",43.70,7.27,1,0],["Lyon",45.76,4.84,1,0],["Cagliari",39.22,9.12,1,0],["Naples",40.85,14.27,1,0],["Split",43.51,16.44,1,0],["Tirana",41.33,19.82,1,0],["Yerevan",40.18,44.51,4,0],["Baku",40.41,49.87,4,0]].map(([n,lat,lon,tz,p,s])=>{const v=sun(lat,lon);return{n,lat,lon,tz,p,s:s||"r",v,setL:v&&v.set+tz,riseL:v&&v.rise+tz,len:v?v.set-v.rise:0}});
+const by=n=>C.find(c=>c.n===n);
+const ZONES=[[0,"London, Lisbon, Canaries"],[1,"Madrid, Paris, Berlin, Rome"],[2,"Helsinki, Kyiv, Athens"],[3,"Moscow, Minsk, Istanbul"],[4,"Tbilisi, Baku, Yerevan"]];
+const BBOX={type:"MultiPoint",coordinates:[[-18.3,26.6],[-24.5,66.5],[31,71.2],[45,41.5],[34,34.6],[-9.5,36.5],[45,56]]};
+const dark=()=>false;
+function pal(){const d=dark();return{sea:d?[26,32,51]:[228,237,242],other:d?[40,40,56]:[222,220,214],polar:d?[12,12,24]:[47,47,85],halo:d?"#12111f":"#ffffff",ink:d?"#ecebf5":"#1b1a2e",border:d?"rgba(236,235,245,.28)":"rgba(27,26,46,.3)",
+stops:d?[[15,[51,52,94]],[16,[85,87,143]],[16.85,[150,146,190]],[17,[196,188,186]],[17.15,[240,167,124]],[17.7,[255,122,69]],[18.25,[255,84,40]]]:[[15,[75,76,134]],[16,[143,143,192]],[16.85,[214,210,232]],[17,[246,239,230]],[17.15,[255,210,176]],[17.7,[255,148,97]],[18.25,[226,73,43]]]}}
+function col(P,h){const s=P.stops;if(h<=s[0][0])return s[0][1];for(let i=1;i<s.length;i++)if(h<=s[i][0]){const[a,ca]=s[i-1],[b,cb]=s[i],k=(h-a)/(b-a);return ca.map((v,j)=>v+(cb[j]-v)*k)}return s[s.length-1][1]}
+let FC=null;const maps=[];
+function makeMap(el,opt){const cv=document.createElement("canvas");el.appendChild(cv);const m={el,cv,opt,t:opt.t};const ro=new ResizeObserver(()=>{build(m);draw(m)});ro.observe(el);m.ro=ro;maps.push(m);return m}
+function build(m){if(!FC)return;const W=m.el.clientWidth,H=m.el.clientHeight;if(!W||!H)return;const dpr=Math.min(2,devicePixelRatio||1),P=pal();
+m.W=W;m.H=H;m.dpr=dpr;m.cv.width=W*dpr;m.cv.height=H*dpr;
+const pad=m.opt.small?4:10;m.proj=d3.geoConicConformal().parallels([35,65]).rotate([-12,0]).fitExtent([[pad,pad],[W-pad,H-pad]],BBOX);
+const path=d3.geoPath(m.proj);m.borders=new Path2D(path(FC));
+const o=document.createElement("canvas");o.width=W;o.height=H;const x=o.getContext("2d",{willReadFrequently:true});const p2=d3.geoPath(m.proj,x);
+for(const f of FC.features){x.beginPath();p2(f);const z=f.properties.tz;x.fillStyle=z==null?"rgb(0,0,255)":`rgb(255,${z*50},0)`;x.fill()}
+const src=x.getImageData(0,0,W,H).data,img=x.createImageData(W,H),dst=img.data,imgM=x.createImageData(W,H),dm=imgM.data;
+const s=2,w2=Math.ceil(W/s),h2=Math.ceil(H/s);m.w2=w2;m.h2=h2;m.A=new Float32Array(w2*h2);m.B=new Float32Array(w2*h2);m.L=new Float32Array(w2*h2);
+for(let j=0;j<h2;j++)for(let i=0;i<w2;i++){const ll=m.proj.invert([i*s+1,j*s+1]),k=j*w2+i;if(!ll||!isFinite(ll[1])){m.A[k]=-2;continue}const la=ll[1]*R;m.A[k]=Math.sin(la)*Math.sin(DEC);m.B[k]=Math.cos(la)*Math.cos(DEC);m.L[k]=ll[0]}
+const hl=m.opt.hl;
+for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const i=(y*W+xx)*4,r=src[i],g=src[i+1],b=src[i+2];let c,c2;
+ if(r>=128){let z=Math.round(g/r*255/50);const ll=m.proj.invert([xx+.5,y+.5]);if(!ll){c=c2=P.sea}else{if(z===1&&ll[0]<-12&&ll[1]<30)z=0;const v=sun(ll[1],ll[0]);c=v?col(P,v.set+z):P.polar;c2=v?col(P,26-(v.rise+z)):P.polar;if(hl!=null&&z!==hl){c=c.map((q,n)=>q+(P.other[n]-q)*.72);c2=c2.map((q,n)=>q+(P.other[n]-q)*.72)}}}
+ else if(b>=128)c=c2=P.other;else c=c2=P.sea;
+ dst[i]=c[0];dst[i+1]=c[1];dst[i+2]=c[2];dst[i+3]=255;dm[i]=c2[0];dm[i+1]=c2[1];dm[i+2]=c2[2];dm[i+3]=255}
+x.putImageData(img,0,0);m.base=o;const o2=document.createElement("canvas");o2.width=W;o2.height=H;o2.getContext("2d").putImageData(imgM,0,0);m.baseM=o2;
+m.sh=document.createElement("canvas");m.sh.width=w2;m.sh.height=h2;m.shx=m.sh.getContext("2d");m.shi=m.shx.createImageData(w2,h2);m.P=P}
+function draw(m){if(!m.base)return;const t=window.MAPT,ctx=m.cv.getContext("2d"),P=m.P,W=m.W,H=m.H;
+ctx.setTransform(m.dpr,0,0,m.dpr,0,0);ctx.imageSmoothingEnabled=true;const ev=window.MAPEV;ctx.globalAlpha=1;ctx.drawImage(ev<1?m.baseM:m.base,0,0,W,H);if(ev>0&&ev<1){ctx.globalAlpha=ev;ctx.drawImage(m.base,0,0,W,H);ctx.globalAlpha=1}
+const d=m.shi.data,n=m.w2*m.h2,base=t*15+EQT/4-180;
+for(let k=0;k<n;k++){let a=0;if(m.A[k]>-2){const sa=m.A[k]+m.B[k]*Math.cos((base+m.L[k])*R);const alt=Math.asin(Math.max(-1,Math.min(1,sa)))/R;
+ a=alt>-0.4?0:alt>-1.3?(-0.4-alt)/0.9*0.42:alt>-6?0.42+(-1.3-alt)/4.7*0.2:0.62}
+ const i=k*4;d[i]=22;d[i+1]=19;d[i+2]=60;d[i+3]=a*255}
+m.shx.putImageData(m.shi,0,0);ctx.drawImage(m.sh,0,0,W,H);
+ctx.lineWidth=m.opt.small?.4:.6;ctx.strokeStyle=P.border;ctx.stroke(m.borders);
+const lvl=m.opt.small?0:W<600?1:2;ctx.font=`600 ${m.opt.small?11:13}px Onest, sans-serif`;ctx.lineJoin="round";
+const pts=[];for(const c of C){const p=m.proj([c.lon,c.lat]);if(!p||p[0]<0||p[0]>W||p[1]<0||p[1]>H)continue;pts.push([c,p]);
+ const lit=c.v&&t<c.v.set&&t>c.v.rise;ctx.beginPath();ctx.arc(p[0],p[1],m.opt.small?2.6:3.8,0,7);ctx.fillStyle=lit?"#ff6a3d":"#1d1b4a";ctx.fill();ctx.lineWidth=1.4;ctx.strokeStyle=P.halo;ctx.stroke()}
+const boxes=pts.map(([,p])=>[p[0]-4,p[1]-4,p[0]+4,p[1]+4]);
+for(const pr of [1,2])for(const[c,p]of pts){if(c.p!==pr||pr>lvl)continue;const s=c.n+" "+(c.v?(ev<.5?"↑"+fmt(c.riseL):"↓"+fmt(c.setL)):"polar night"),tw=ctx.measureText(s).width,own=boxes[pts.findIndex(z=>z[0]===c)];
+ const bx=sd=>sd==="t"?[p[0]-tw/2-2,p[1]-22,p[0]+tw/2+2,p[1]-6]:sd==="l"?[p[0]-9-tw,p[1]-9,p[0]-5,p[1]+7]:[p[0]+5,p[1]-9,p[0]+9+tw,p[1]+7];
+ const ok=b=>b[0]>=4&&b[2]<=W-4&&b[1]>=2&&b[3]<=H-2&&!boxes.some(o=>o!==own&&o[0]<b[2]&&o[2]>b[0]&&o[1]<b[3]&&o[3]>b[1]);
+ const sd=[c.s,c.s==="l"?"r":"l","t"].find(z=>ok(bx(z)));if(!sd)continue;const b=bx(sd);boxes.push(b);
+ ctx.lineWidth=3.5;ctx.strokeStyle=P.halo;ctx.strokeText(s,b[0]+2,b[3]-3);ctx.fillStyle=P.ink;ctx.fillText(s,b[0]+2,b[3]-3)}}
+
+window.MAP={makeMap,drawAll:()=>maps.forEach(draw),load:fc=>{FC=fc;maps.forEach(m=>{build(m);draw(m)})}};
+}
+</script>
+<script>
+{
+const R=Math.PI/180,G=2*Math.PI/365*354;
+const EQT=229.18*(0.000075+0.001868*Math.cos(G)-0.032077*Math.sin(G)-0.014615*Math.cos(2*G)-0.040849*Math.sin(2*G));
+const DEC=0.006918-0.399912*Math.cos(G)+0.070257*Math.sin(G)-0.006758*Math.cos(2*G)+0.000907*Math.sin(2*G)-0.002697*Math.cos(3*G)+0.00148*Math.sin(3*G);
+function sun(lat,lon){const la=lat*R,c=Math.cos(90.833*R)/(Math.cos(la)*Math.cos(DEC))-Math.tan(la)*Math.tan(DEC);const ha=Math.acos(c)/R;return{rise:(720-4*(lon+ha)-EQT)/60,set:(720-4*(lon-ha)-EQT)/60}}
+const fmt=(h,rd)=>{let m=rd?Math.round(h*60):Math.floor(h*60+1e-6);m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
+const CITIES=[["Tbilisi",41.72,44.79,4],["Istanbul",41.01,28.98,3],["Helsinki",60.17,24.94,2],["Berlin",52.52,13.40,1],["Bucharest",44.43,26.10,2],["London",51.51,-0.13,0],["Rome",41.90,12.50,1],["Paris",48.86,2.35,1],["Madrid",40.42,-3.70,1],["Lisbon",38.72,-9.14,0]]
+ .sort((a,b)=>a[2]-b[2]).map(([n,la,lo,tz])=>{const v=sun(la,lo);return{n,tz,rise:v.rise,set:v.set}});
+const $=id=>document.getElementById(id);
+$("clocks").innerHTML=CITIES.map(c=>`<div class="ck"><b>--:--</b><span class="n">${c.n}<small>UTC+${c.tz}</small></span><span class="d"></span></div>`).join("");
+const els=[...$("clocks").children].map(e=>({t:e.querySelector("b"),n:e.querySelector(".n"),d:e.querySelector(".d")}));
+// one split-flap board for the whole word
+const FROM="Sunrise",TO="Sunset",PAD=14;
+const board=$("board");board.innerHTML=["a top","b bot","f1 top","f2 bot"].map(c=>`<div class="ly ${c}"></div>`).join("");
+const [A,B,F1,F2]=board.children;
+const wOf=w=>{$("meas").textContent=w;return $("meas").getBoundingClientRect().width+PAD*2};
+let W0=0,W1=0;
+// timeline (seconds)
+const P1=[0.6,10.6],T1=[4,8+10/60],TR=[11.2,13.4],P2=[13.4,25.4],T2=[12.5,17+25/60],END=27,FLIP=[11.9,12.5];
+const lerp=(a,b,k)=>a+(b-a)*k,cl=k=>Math.max(0,Math.min(1,k)),ease=k=>k<.5?2*k*k:1-((-2*k+2)**2)/2;
+const mix=(a,b,k)=>{const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const X=h(a),Y=h(b);return"#"+X.map((v,i)=>Math.round(lerp(v,Y[i],k)).toString(16).padStart(2,"0")).join("")};
+const DAWN={sky:"#fff1e4",sun:"#ffb627",word:"#ffc23a"},DUSK={sky:"#ffe3dc",sun:"#ff5a36",word:"#ff6a3d"};
+const ORANGE="#ff6a3d",INK="#1b1a2e";
+function render(t){
+ if(!W0){W0=wOf(FROM);W1=wOf(TO)}
+ const k1=cl((t-P1[0])/(P1[1]-P1[0])),k2=cl((t-P2[0])/(P2[1]-P2[0])),kt=ease(cl((t-TR[0])/(TR[1]-TR[0])));
+ const phase2=t>=TR[0]+(TR[1]-TR[0])*.45;
+ const T=phase2?lerp(T2[0],T2[1],k2):lerp(T1[0],T1[1],k1);
+ const C=Object.fromEntries(Object.keys(DAWN).map(k=>[k,mix(DAWN[k],DUSK[k],kt)]));
+ $("s1").setAttribute("stop-color",C.sky);
+ // small flat sun: rises in the east (right), sinks in the west
+ let sx,sy;
+ if(t<TR[0]){const e=ease(k1);sx=lerp(1250,1100,e);sy=lerp(80,28,Math.sin(e*Math.PI/2))}
+ else if(t<TR[1]){sx=lerp(1100,1110,kt);sy=lerp(28,33,kt)}
+ else{sx=lerp(1110,1000,k2);sy=lerp(33,84,k2*k2)}
+ $("sun").setAttribute("transform",`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`);
+ $("disc").setAttribute("fill",C.sun);$("halo").setAttribute("fill",C.sun);
+ // flap: top half of the old word falls, bottom half of the new word lands
+ const f=cl((t-FLIP[0])/(FLIP[1]-FLIP[0]));
+ const before=f<=0,after=f>=1;
+ A.textContent=before?FROM:TO;B.textContent=after?TO:FROM;F1.textContent=FROM;F2.textContent=TO;
+ F1.style.display=(f>0&&f<.5)?"grid":"none";F2.style.display=(f>=.5&&f<1)?"grid":"none";
+ F1.style.transform=`rotateX(${(-180*f).toFixed(1)}deg)`;F2.style.transform=`rotateX(${(180*(1-f)).toFixed(1)}deg)`;
+ for(const l of [A,B,F1,F2])l.style.color=C.word;
+ board.style.width=lerp(W0,W1,ease(f)).toFixed(1)+"px";
+ // clocks: morning dark -> orange at sunrise; evening orange -> dark at sunset
+ CITIES.forEach((cy,i)=>{const e=els[i],loc=T+cy.tz,ev=(phase2?cy.set:cy.rise)+cy.tz,done=loc>=ev,show=done?ev:loc;
+  e.t.textContent=fmt(show,done);
+  const col=phase2?(done?INK:ORANGE):(done?ORANGE:INK);e.t.style.color=col;e.n.style.color=col;
+  if(phase2){const dl=Math.max(0,Math.min(loc,cy.set+cy.tz)-(cy.rise+cy.tz)),m=done?Math.round((cy.set-cy.rise)*60):Math.floor(dl*60);
+   e.d.innerHTML=`↑${fmt(cy.rise+cy.tz,1)} · <b>${Math.floor(m/60)}h ${String(m%60).padStart(2,"0")}m</b>`;e.d.style.color=done?INK:ORANGE}
+  else e.d.textContent=""});
+ const mapKey=kt<.5?"Map: sunrise time<i></i>orange = sun up before 9:00":"Map: sunset time<i></i>orange = sun sets after 17:00";
+ $("key").innerHTML=`<span>${phase2?"↑ sunrise time  ·  hours of daylight, counting until sunset":""}</span><span>${mapKey}<u></u>sun is down</span>`;
+ window.MAPT=T;window.MAPEV=kt;window.MAP.drawAll();
+}
+window.render=render;window.DURATION=END;
+window.MAPT=4;window.MAPEV=0;MAP.makeMap($("map"),{small:false});
+window.READY=fetch("../europe.json").then(r=>r.json()).then(fc=>{MAP.load(fc);return document.fonts.ready}).then(()=>{W0=0;render(0);return true});
+if(!/capture/.test(location.search)){let t0=null;const loop=ts=>{if(t0==null)t0=ts;render(((ts-t0)/1000)%END);requestAnimationFrame(loop)};window.READY.then(()=>requestAnimationFrame(loop))}
+}
+</script>
+</body>
+</html>
