@@ -6,7 +6,7 @@ Where in Europe can you leave work at 17:00 and still see the sun on the shortes
 
 ![Preview](preview.png)
 
-Video (27 s, 1080p): sunrise, then sunset, across Europe on 21 December. Ten city clocks run in local time and stop at sunrise and sunset; in the evening each city also shows its sunrise time and hours of daylight: [sunset-europe-21-december.mp4](sunset-europe-21-december.mp4) (source: [video/final.html](video/final.html))
+Video (34 s, 1080p): sunrise, then sunset, across Europe on 21 December. Ten city clocks run in local time and stop at sunrise and sunset; in the evening each city also shows its sunrise time and hours of daylight: [sunset-europe-21-december.mp4](sunset-europe-21-december.mp4) (source: [video/final.html](video/final.html))
 
 Chart: where you go to work and come home in daylight, and where December is sunniest: [commute-sunshine-chart.png](commute-sunshine-chart.png)
 
