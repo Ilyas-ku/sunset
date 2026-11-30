@@ -13,7 +13,11 @@ html,body{margin:0;background:#fff;color:#1b1a2e;font:16px Onest,system-ui,sans-
 .ck{background:#f4f3f8;border-radius:10px;padding:8px 10px 9px;transition:none}
 .ck b{display:block;font:600 25px/1.05 Unbounded,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .ck .n{display:block;font-weight:700;font-size:14px;margin-top:3px;white-space:nowrap}
-.ck .s{display:block;font-size:12px;color:#5d5b72;margin-top:1px;white-space:nowrap}
+.ck .n small{font-weight:400;font-size:11px;color:#5d5b72;margin-left:4px}
+.ck .s,.ck .d{display:block;font-size:12px;color:#5d5b72;margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ck .d b{display:inline;font:700 12px Onest,sans-serif;color:inherit}
+#clocks .ck{min-height:92px}
+#map{top:226px!important}
 #map{position:absolute;left:24px;right:24px;top:210px;bottom:18px;border-radius:14px;background:repeating-linear-gradient(45deg,#e9edf1 0 14px,#e2e7ec 14px 28px);display:grid;place-items:center;color:#7d8794;font:600 18px Onest,sans-serif;text-align:center}
 #map small{display:block;font-weight:400;font-size:14px;margin-top:6px}
 </style>
@@ -51,8 +55,8 @@ const fmt=(h,rd)=>{let m=rd?Math.round(h*60):Math.floor(h*60+1e-6);m=((m%1440)+1
 const CITIES=[["Tbilisi",41.72,44.79,4],["Istanbul",41.01,28.98,3],["Helsinki",60.17,24.94,2],["Berlin",52.52,13.40,1],["Bucharest",44.43,26.10,2],["London",51.51,-0.13,0],["Rome",41.90,12.50,1],["Paris",48.86,2.35,1],["Madrid",40.42,-3.70,1],["Lisbon",38.72,-9.14,0]]
  .sort((a,b)=>a[2]-b[2]).map(([n,la,lo,tz])=>{const v=sun(la,lo);return{n,tz,rise:v.rise,set:v.set}});
 const ck=document.getElementById("clocks");
-ck.innerHTML=CITIES.map(c=>`<div class="ck"><b>--:--</b><span class="n">${c.n}</span><span class="s">UTC+${c.tz}</span></div>`).join("");
-const els=[...ck.children].map(e=>({t:e.querySelector("b"),n:e.querySelector(".n"),s:e.querySelector(".s")}));
+ck.innerHTML=CITIES.map(c=>`<div class="ck"><b>--:--</b><span class="n">${c.n}<small>UTC+${c.tz}</small></span><span class="s"></span><span class="d"></span></div>`).join("");
+const els=[...ck.children].map(e=>({t:e.querySelector("b"),n:e.querySelector(".n"),s:e.querySelector(".s"),d:e.querySelector(".d")}));
 // stars
 let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
 document.getElementById("stars").innerHTML=Array.from({length:60},()=>`<circle cx="${(rnd()*1280).toFixed(0)}" cy="${(rnd()*72).toFixed(0)}" r="${(rnd()*1.3+.4).toFixed(1)}"/>`).join("");
@@ -92,7 +96,8 @@ function render(t){
  // clocks
  CITIES.forEach((cy,i)=>{const e=els[i],loc=T+cy.tz,ev=(phase2?cy.set:cy.rise)+cy.tz,done=loc>=ev,show=done?ev:loc;
   e.t.textContent=fmt(show,done);const col=done?(phase2?"#e2492b":"#ff6a3d"):"#1b1a2e";e.t.style.color=col;e.n.style.color=col;
-  e.s.textContent=phase2?`↑${fmt(cy.rise+cy.tz,1)} · UTC+${cy.tz}`:`UTC+${cy.tz}`});
+  e.s.textContent=phase2?`sunrise ${fmt(cy.rise+cy.tz,1)}`:"";
+  if(phase2){const dl=Math.max(0,Math.min(loc,cy.set+cy.tz)-(cy.rise+cy.tz)),m=done?Math.round((cy.set-cy.rise)*60):Math.floor(dl*60);e.d.innerHTML=`daylight <b>${Math.floor(m/60)} h ${String(m%60).padStart(2,"0")} m</b>`;e.d.style.color=done?"#e2492b":"#5d5b72"}else{e.d.textContent=""}});
  $("dbg").textContent=`final video: live map here · ${fmt(T)} UTC`;
 }
 window.render=render;window.DURATION=END;
