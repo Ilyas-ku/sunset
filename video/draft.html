@@ -8,17 +8,22 @@
 html,body{margin:0;background:#fff;color:#1b1a2e;font:16px Onest,system-ui,sans-serif}
 #stage{position:relative;width:1280px;height:720px;overflow:hidden;background:#fff}
 #hdr{position:absolute;left:0;top:0;width:1280px;height:100px;display:block}
-#title{position:absolute;left:28px;top:24px;margin:0;font:800 34px/1 Unbounded,sans-serif;letter-spacing:-.02em;white-space:nowrap;display:flex;align-items:center}
-.fl{display:inline-block;position:relative;width:31px;height:46px;margin-right:3px;border-radius:5px;background:linear-gradient(#1d1f3a 0 50%,#15172d 50% 100%);box-shadow:0 2px 0 rgba(0,0,0,.35);overflow:hidden;flex:none}
-.fl::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.6)}
-.fl i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;transform-origin:50% 50%}
-#rest{margin-left:12px}
+#title{position:absolute;left:28px;top:24px;margin:0;font:800 34px/1 Unbounded,sans-serif;letter-spacing:-.02em;white-space:nowrap;display:flex;align-items:center;color:#1b1a2e}
+#board{position:relative;height:48px;border-radius:7px;background:#1b1a2e;perspective:260px;flex:none}
+#board::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;margin-top:-.5px;background:#1b1a2e;opacity:.6;z-index:5}
+#board .ly{position:absolute;inset:0;display:grid;place-items:center;border-radius:7px;background:#1b1a2e;backface-visibility:hidden}
+#board .top{clip-path:inset(0 0 50% 0);transform-origin:50% 50%}
+#board .bot{clip-path:inset(50% 0 0 0);transform-origin:50% 50%}
+#board .f1{z-index:3;background:#24233b}
+#board .f2{z-index:3;background:#1b1a2e}
+#meas{position:absolute;visibility:hidden;font:800 34px/1 Unbounded,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+#rest{margin-left:14px}
 #clocks{position:absolute;left:24px;right:24px;top:108px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
 .ck{background:#f4f3f8;border-radius:8px;padding:5px 8px 6px}
 .ck b{display:block;font:600 20px/1.05 Unbounded,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .ck .n{display:block;font-weight:700;font-size:12px;line-height:1.25;margin-top:2px;white-space:nowrap}
 .ck .n small{font-weight:400;font-size:10px;color:#5d5b72;margin-left:3px}
-.ck .d{display:block;height:14px;font-size:11px;line-height:14px;color:#5d5b72;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ck .d{display:block;height:14px;font-size:11px;line-height:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ck .d b{display:inline;font:700 11px Onest,sans-serif;color:inherit}
 #key{position:absolute;left:24px;top:176px;font-size:12px;color:#5d5b72}
 #map{position:absolute;left:24px;right:24px;top:196px;bottom:18px;border-radius:14px;background:repeating-linear-gradient(45deg,#e9edf1 0 14px,#e2e7ec 14px 28px);display:grid;place-items:center;color:#7d8794;font:600 18px Onest,sans-serif;text-align:center}
@@ -28,23 +33,14 @@ html,body{margin:0;background:#fff;color:#1b1a2e;font:16px Onest,system-ui,sans-
 <body>
 <div id="stage">
   <svg id="hdr" viewBox="0 0 1280 100">
-    <defs>
-      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop id="s0" offset="0"/><stop id="s1" offset=".6"/><stop id="s2" offset="1"/></linearGradient>
-      <radialGradient id="glow"><stop offset="0" id="g0" stop-opacity=".75"/><stop offset="1" id="g1" stop-opacity="0"/></radialGradient>
-      <radialGradient id="sunfill" cx=".4" cy=".35"><stop offset="0" id="f0"/><stop offset="1" id="f1"/></radialGradient>
-      <linearGradient id="earthfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b4a6b"/><stop offset=".25" stop-color="#1b3049"/><stop offset="1" stop-color="#0f1b2b"/></linearGradient>
-    </defs>
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop id="s1" offset="1"/></linearGradient></defs>
     <rect width="1280" height="100" fill="url(#sky)"/>
-    <g id="stars" fill="#fff"></g>
-    <g id="sun">
-      <circle id="halo" r="120" fill="url(#glow)"/>
-      <g id="rays" stroke-linecap="round" stroke-width="5"></g>
-      <circle id="disc" r="34" fill="url(#sunfill)"/>
-    </g>
-    <circle cx="640" cy="17076" r="17003" fill="none" id="atmo" stroke-width="6" opacity=".55"/>
-    <circle cx="640" cy="17076" r="17000" fill="url(#earthfill)"/>
+    <g id="sun"><circle id="halo" r="24" opacity=".16"/><circle id="disc" r="12"/></g>
+    <path d="M0 92 Q640 74 1280 92 L1280 100 L0 100Z" fill="#ffffff"/>
+    <path d="M0 92 Q640 74 1280 92" fill="none" stroke="#1b1a2e" stroke-opacity=".22" stroke-width="1.5"/>
   </svg>
-  <h1 id="title"><span id="word"></span><span id="rest">across Europe</span></h1>
+  <h1 id="title"><span id="board"></span><span id="rest">across Europe</span></h1>
+  <span id="meas"></span>
   <div id="key"></div>
   <div id="clocks"></div>
   <div id="map">MAP PLACEHOLDER<small id="dbg"></small></div>
@@ -55,69 +51,59 @@ const R=Math.PI/180,G=2*Math.PI/365*354;
 const EQT=229.18*(0.000075+0.001868*Math.cos(G)-0.032077*Math.sin(G)-0.014615*Math.cos(2*G)-0.040849*Math.sin(2*G));
 const DEC=0.006918-0.399912*Math.cos(G)+0.070257*Math.sin(G)-0.006758*Math.cos(2*G)+0.000907*Math.sin(2*G)-0.002697*Math.cos(3*G)+0.00148*Math.sin(3*G);
 function sun(lat,lon){const la=lat*R,c=Math.cos(90.833*R)/(Math.cos(la)*Math.cos(DEC))-Math.tan(la)*Math.tan(DEC);const ha=Math.acos(c)/R;return{rise:(720-4*(lon+ha)-EQT)/60,set:(720-4*(lon-ha)-EQT)/60}}
-const dur=h=>{const m=Math.round(h*60);return Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m"};
 const fmt=(h,rd)=>{let m=rd?Math.round(h*60):Math.floor(h*60+1e-6);m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
 const CITIES=[["Tbilisi",41.72,44.79,4],["Istanbul",41.01,28.98,3],["Helsinki",60.17,24.94,2],["Berlin",52.52,13.40,1],["Bucharest",44.43,26.10,2],["London",51.51,-0.13,0],["Rome",41.90,12.50,1],["Paris",48.86,2.35,1],["Madrid",40.42,-3.70,1],["Lisbon",38.72,-9.14,0]]
  .sort((a,b)=>a[2]-b[2]).map(([n,la,lo,tz])=>{const v=sun(la,lo);return{n,tz,rise:v.rise,set:v.set}});
-const ck=document.getElementById("clocks");
-ck.innerHTML=CITIES.map(c=>`<div class="ck"><b>--:--</b><span class="n">${c.n}<small>UTC+${c.tz}</small></span><span class="d"></span></div>`).join("");
-const els=[...ck.children].map(e=>({t:e.querySelector("b"),n:e.querySelector(".n"),d:e.querySelector(".d")}));
-// split-flap word: "Sunrise" -> "Sunset"
-const FROM="Sunrise",TO="Sunset ",AB="abcdefghijklmnopqrstuvwxyz";
-const word=document.getElementById("word");word.innerHTML=[...FROM].map(()=>`<span class="fl"><i></i></span>`).join("");
-const tiles=[...word.children].map(e=>({box:e,ch:e.firstChild}));
-let fs=11;const frnd=()=>(fs=fs*16807%2147483647)/2147483647;
-const SEQ=tiles.map((_,i)=>Array.from({length:6+i},()=>{const c=AB[Math.floor(frnd()*26)];return i===0?c.toUpperCase():c}));
-const FL0=11.4,FLG=0.09,FLS=0.075;
-// stars
-let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
-document.getElementById("stars").innerHTML=Array.from({length:60},()=>`<circle cx="${(rnd()*1280).toFixed(0)}" cy="${(rnd()*72).toFixed(0)}" r="${(rnd()*1.3+.4).toFixed(1)}"/>`).join("");
-const rays=document.getElementById("rays");
-rays.innerHTML=Array.from({length:12},(_,i)=>{const a=i*30*R;return`<line x1="${Math.cos(a)*46}" y1="${Math.sin(a)*46}" x2="${Math.cos(a)*62}" y2="${Math.sin(a)*62}"/>`}).join("");
 const $=id=>document.getElementById(id);
+$("clocks").innerHTML=CITIES.map(c=>`<div class="ck"><b>--:--</b><span class="n">${c.n}<small>UTC+${c.tz}</small></span><span class="d"></span></div>`).join("");
+const els=[...$("clocks").children].map(e=>({t:e.querySelector("b"),n:e.querySelector(".n"),d:e.querySelector(".d")}));
+// one split-flap board for the whole word
+const FROM="Sunrise",TO="Sunset",PAD=18;
+const board=$("board");board.innerHTML=["a top","b bot","f1 top","f2 bot"].map(c=>`<div class="ly ${c}"></div>`).join("");
+const [A,B,F1,F2]=board.children;
+const wOf=w=>{$("meas").textContent=w;return $("meas").getBoundingClientRect().width+PAD*2};
+let W0=0,W1=0;
 // timeline (seconds)
-const P1=[0.6,10.6],T1=[4,8+10/60],TR=[11.2,13.4],P2=[13.4,25.4],T2=[12.5,17+25/60],END=27;
+const P1=[0.6,10.6],T1=[4,8+10/60],TR=[11.2,13.4],P2=[13.4,25.4],T2=[12.5,17+25/60],END=27,FLIP=[11.9,12.5];
 const lerp=(a,b,k)=>a+(b-a)*k,cl=k=>Math.max(0,Math.min(1,k)),ease=k=>k<.5?2*k*k:1-((-2*k+2)**2)/2;
-const mix=(a,b,k)=>{const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const A=h(a),B=h(b);return"#"+A.map((v,i)=>Math.round(lerp(v,B[i],k)).toString(16).padStart(2,"0")).join("")};
-const DAWN={s0:"#14163a",s1:"#4a3a7a",s2:"#f2a37a",title:"#ffd36b",f0:"#fff6c9",f1:"#ffc23a",g0:"#ffd36b",ray:"#ffd36b",atmo:"#9fd0ff"};
-const DUSK={s0:"#2a1640",s1:"#a3344e",s2:"#ff8a4a",title:"#ff5a36",f0:"#ffd08a",f1:"#ff5a2a",g0:"#ff6a3d",ray:"#ff6a3d",atmo:"#ffb08a"};
+const mix=(a,b,k)=>{const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const X=h(a),Y=h(b);return"#"+X.map((v,i)=>Math.round(lerp(v,Y[i],k)).toString(16).padStart(2,"0")).join("")};
+const DAWN={sky:"#fff1e4",sun:"#ffb627",word:"#ffc23a"},DUSK={sky:"#ffe3dc",sun:"#ff5a36",word:"#ff6a3d"};
+const ORANGE="#ff6a3d",INK="#1b1a2e";
 function render(t){
- // phase progress
- const k1=cl((t-P1[0])/(P1[1]-P1[0])),k2=cl((t-P2[0])/(P2[1]-P2[0])),kt=cl((t-TR[0])/(TR[1]-TR[0]));
+ if(!W0){W0=wOf(FROM);W1=wOf(TO)}
+ const k1=cl((t-P1[0])/(P1[1]-P1[0])),k2=cl((t-P2[0])/(P2[1]-P2[0])),kt=ease(cl((t-TR[0])/(TR[1]-TR[0])));
  const phase2=t>=TR[0]+(TR[1]-TR[0])*.45;
  const T=phase2?lerp(T2[0],T2[1],k2):lerp(T1[0],T1[1],k1);
- // colours blend through transition
- const c=k=>Object.fromEntries(Object.keys(DAWN).map(key=>[key,mix(DAWN[key],DUSK[key],k)]));
- const C=c(ease(kt));
- ["s0","s1","s2"].forEach(id=>$(id).setAttribute("stop-color",C[id]));
- $("f0").setAttribute("stop-color",C.f0);$("f1").setAttribute("stop-color",C.f1);$("g0").setAttribute("stop-color",C.g0);$("g1").setAttribute("stop-color",C.g0);
- rays.setAttribute("stroke",C.ray);$("atmo").setAttribute("stroke",C.atmo);
- $("stars").setAttribute("opacity",(phase2?0.15+0.5*k2:0.8*(1-k1)).toFixed(2));
- // sun path: phase 1 rises from the east (right) and climbs; phase 2 low, sinking in the west
- let sx,sy,sr,ro;
- if(!phase2&&t<TR[0]){const e=ease(k1);sx=lerp(1240,1080,e);sy=lerp(104,32,Math.sin(e*Math.PI/2));sr=34;ro=t*12}
- else if(t<TR[1]){const e=ease(kt);sx=lerp(1080,1110,e);sy=lerp(32,42,e);sr=lerp(34,46,e);ro=t*12}
- else{const e=k2;sx=lerp(1110,980,e);sy=lerp(42,112,e*e);sr=46;ro=0}
- $("sun").setAttribute("transform",`translate(${sx.toFixed(1)} ${sy.toFixed(1)}) scale(.42)`);
- $("disc").setAttribute("r",sr);$("halo").setAttribute("r",sr*3.4);
- rays.setAttribute("transform",`rotate(${ro.toFixed(1)}) scale(${(sr/34).toFixed(3)})`);
- rays.setAttribute("opacity",(1-ease(kt)).toFixed(2));
- // title: swell, recolour, swap text
- $("title").style.color=C.title;
- tiles.forEach((tl,i)=>{const st=FL0+i*FLG,n=SEQ[i].length,k=(t-st)/FLS;let ch,sq=1;
-  if(k<0)ch=FROM[i];else if(k>=n)ch=TO[i];else{const s=Math.floor(k),f=k-s;ch=SEQ[i][s];sq=1-0.75*Math.sin(Math.PI*f)}
-  tl.ch.textContent=ch===" "?"":ch;tl.ch.style.transform=`scaleY(${sq.toFixed(3)})`;
-  if(i===FROM.length-1){const done=st+n*FLS,c=cl((t-done)/0.3);tl.box.style.width=(31*(1-ease(c))).toFixed(1)+"px";tl.box.style.marginRight=(3*(1-c)).toFixed(1)+"px";tl.box.style.opacity=(1-c).toFixed(2)}});
- $("key").textContent=phase2?"↑ sunrise time  ·  hours of daylight, counting until sunset":"";
- // clocks
+ const C=Object.fromEntries(Object.keys(DAWN).map(k=>[k,mix(DAWN[k],DUSK[k],kt)]));
+ $("s1").setAttribute("stop-color",C.sky);
+ // small flat sun: rises in the east (right), sinks in the west
+ let sx,sy;
+ if(t<TR[0]){const e=ease(k1);sx=lerp(1250,1100,e);sy=lerp(104,40,Math.sin(e*Math.PI/2))}
+ else if(t<TR[1]){sx=lerp(1100,1110,kt);sy=lerp(40,46,kt)}
+ else{sx=lerp(1110,1000,k2);sy=lerp(46,110,k2*k2)}
+ $("sun").setAttribute("transform",`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`);
+ $("disc").setAttribute("fill",C.sun);$("halo").setAttribute("fill",C.sun);
+ // flap: top half of the old word falls, bottom half of the new word lands
+ const f=cl((t-FLIP[0])/(FLIP[1]-FLIP[0]));
+ const before=f<=0,after=f>=1;
+ A.textContent=before?FROM:TO;B.textContent=after?TO:FROM;F1.textContent=FROM;F2.textContent=TO;
+ F1.style.display=(f>0&&f<.5)?"grid":"none";F2.style.display=(f>=.5&&f<1)?"grid":"none";
+ F1.style.transform=`rotateX(${(-180*f).toFixed(1)}deg)`;F2.style.transform=`rotateX(${(180*(1-f)).toFixed(1)}deg)`;
+ for(const l of [A,B,F1,F2])l.style.color=C.word;
+ board.style.width=lerp(W0,W1,ease(f)).toFixed(1)+"px";
+ // clocks: morning dark -> orange at sunrise; evening orange -> dark at sunset
  CITIES.forEach((cy,i)=>{const e=els[i],loc=T+cy.tz,ev=(phase2?cy.set:cy.rise)+cy.tz,done=loc>=ev,show=done?ev:loc;
-  e.t.textContent=fmt(show,done);const col=done?(phase2?"#e2492b":"#ff6a3d"):"#1b1a2e";e.t.style.color=col;e.n.style.color=col;
-  if(phase2){const dl=Math.max(0,Math.min(loc,cy.set+cy.tz)-(cy.rise+cy.tz)),m=done?Math.round((cy.set-cy.rise)*60):Math.floor(dl*60);e.d.innerHTML=`↑${fmt(cy.rise+cy.tz,1)} · <b>${Math.floor(m/60)}h ${String(m%60).padStart(2,"0")}m</b>`;e.d.style.color=done?"#e2492b":"#5d5b72"}else{e.d.textContent=""}});
+  e.t.textContent=fmt(show,done);
+  const col=phase2?(done?INK:ORANGE):(done?ORANGE:INK);e.t.style.color=col;e.n.style.color=col;
+  if(phase2){const dl=Math.max(0,Math.min(loc,cy.set+cy.tz)-(cy.rise+cy.tz)),m=done?Math.round((cy.set-cy.rise)*60):Math.floor(dl*60);
+   e.d.innerHTML=`↑${fmt(cy.rise+cy.tz,1)} · <b>${Math.floor(m/60)}h ${String(m%60).padStart(2,"0")}m</b>`;e.d.style.color=done?INK:ORANGE}
+  else e.d.textContent=""});
+ $("key").textContent=phase2?"↑ sunrise time  ·  hours of daylight, counting until sunset":"";
  $("dbg").textContent=`final video: live map here · ${fmt(T)} UTC`;
 }
 window.render=render;window.DURATION=END;
-render(0);
-if(!/capture/.test(location.search)){let t0=null;const loop=ts=>{if(t0==null)t0=ts;const t=((ts-t0)/1000)%END;render(t);requestAnimationFrame(loop)};document.fonts.ready.then(()=>requestAnimationFrame(loop))}
+document.fonts.ready.then(()=>{W0=0;render(0)});render(0);
+if(!/capture/.test(location.search)){let t0=null;const loop=ts=>{if(t0==null)t0=ts;render(((ts-t0)/1000)%END);requestAnimationFrame(loop)};document.fonts.ready.then(()=>requestAnimationFrame(loop))}
 }
 </script>
 </body>
